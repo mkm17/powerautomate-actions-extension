@@ -43,5 +43,23 @@
     "method": "PATCH",
     "title": "list-view-set",
     "url": "_api/web/lists/getByTitle('{{LIST_TITLE}}')/views/getByTitle('{{VIEW_TITLE}}')"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-view-006-field-add\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"list-view-field-add\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/web/lists/getByTitle('{{LIST_TITLE}}')/views/getByTitle('{{VIEW_TITLE}}')/viewfields/addviewfield('{{FIELD_NAME}}')\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json;odata=nometadata\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        }\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Adds a column to a list view, by the column internal name. The column is added at the end of the view.\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0085-4000-8000-000000000001\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-view-006-field-add",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "list-view-field-add",
+    "url": "_api/web/lists/getByTitle('{{LIST_TITLE}}')/views/getByTitle('{{VIEW_TITLE}}')/viewfields/addviewfield('{{FIELD_NAME}}')"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-view-007-field-remove\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"list-view-field-remove\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/web/lists/getByTitle('{{LIST_TITLE}}')/views/getByTitle('{{VIEW_TITLE}}')/viewfields/removeviewfield('{{FIELD_NAME}}')\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json;odata=nometadata\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        }\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Removes a column from a list view, by the column internal name. The column stays in the list.\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0085-4000-8000-000000000002\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-view-007-field-remove",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "list-view-field-remove",
+    "url": "_api/web/lists/getByTitle('{{LIST_TITLE}}')/views/getByTitle('{{VIEW_TITLE}}')/viewfields/removeviewfield('{{FIELD_NAME}}')"
   }
 ]
