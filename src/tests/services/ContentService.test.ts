@@ -495,6 +495,16 @@ describe("ContentService", () => {
             expect(actions.Switch.default.actions.InDefault.inputs.host.connection).toBe('shared_sharepointonline');
         });
 
+        test("keeps every action when several share a title", () => {
+            const actions = copy([
+                { title: 'items', operationDefinition: httpAction() },
+                { title: 'items', operationDefinition: httpAction() },
+                { title: 'items', operationDefinition: httpAction() },
+            ]);
+
+            expect(Object.keys(actions)).toEqual(['items', 'items_2', 'items_3']);
+        });
+
         test("copies built-in actions without a host", () => {
             const actions = copy([{ title: 'Compose', operationDefinition: { type: 'Compose', inputs: 'x', runAfter: {} } }]);
 
