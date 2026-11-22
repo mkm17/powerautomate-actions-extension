@@ -429,4 +429,76 @@ describe("ContentService", () => {
             expect(communicationServiceMock.sendRequest).not.toHaveBeenCalled();
         });
     });
+
+    describe("setSelectedActionsIntoClipboardV3", () => {
+        const host = { connectionName: 'shared_sharepointonline', operationId: 'HttpRequest' };
+        const httpAction = (runAfter: object = {}) => ({ type: 'OpenApiConnection', inputs: { host: { ...host }, parameters: {} }, runAfter });
+        const toMessage = (actions: { title: string, operationDefinition: object }[]): ICommunicationChromeMessage => ({
+            actionType: ActionType.SetSelectedActionsIntoClipboardV3,
+            message: actions.map(({ title, operationDefinition }) => ({
+                id: title, title, url: '', method: '', icon: '',
+                actionJson: JSON.stringify({ operationName: title, operationDefinition }),
+            }) as IActionModel),
+            from: AppElement.ReactApp,
+            to: AppElement.Content,
+        });
+        const copy = (actions: { title: string, operationDefinition: object }[]) =>
+            JSON.parse(contentService.setSelectedActionsIntoClipboardV3(toMessage(actions)) as string).serializedValue.actions;
+
+        test("sets the connection reference on a connector action and clears its runAfter", () => {
+            const actions = copy([{ title: 'Get_items', operationDefinition: httpAction({ Previous: ['Succeeded'] }) }]);
+
+            expect(actions.Get_items.inputs.host.connection).toBe('shared_sharepointonline');
+            expect(actions.Get_items.runAfter).toEqual({});
+        });
+
+        test("copies a Scope without inputs and sets the connection reference on its nested actions", () => {
+            const scope = {
+                type: 'Scope',
+                actions: {
+                    First: httpAction(),
+                    Second: httpAction({ First: ['Succeeded'] }),
+                },
+                runAfter: {},
+            };
+
+            const actions = copy([{ title: 'agent-add', operationDefinition: scope }]);
+
+            expect(actions['agent-add'].actions.First.inputs.host.connection).toBe('shared_sharepointonline');
+            expect(actions['agent-add'].actions.Second.inputs.host.connection).toBe('shared_sharepointonline');
+            // Nested runAfter wires the actions inside the Scope and must be kept.
+            expect(actions['agent-add'].actions.Second.runAfter).toEqual({ First: ['Succeeded'] });
+        });
+
+        test("handles connector actions nested in Condition and Switch branches", () => {
+            const condition = {
+                type: 'If',
+                actions: { Yes: httpAction() },
+                else: { actions: { No: httpAction() } },
+                runAfter: {},
+            };
+            const switchAction = {
+                type: 'Switch',
+                cases: { Case_1: { case: 'a', actions: { InCase: httpAction() } } },
+                default: { actions: { InDefault: httpAction() } },
+                runAfter: {},
+            };
+
+            const actions = copy([
+                { title: 'Condition', operationDefinition: condition },
+                { title: 'Switch', operationDefinition: switchAction },
+            ]);
+
+            expect(actions.Condition.actions.Yes.inputs.host.connection).toBe('shared_sharepointonline');
+            expect(actions.Condition.else.actions.No.inputs.host.connection).toBe('shared_sharepointonline');
+            expect(actions.Switch.cases.Case_1.actions.InCase.inputs.host.connection).toBe('shared_sharepointonline');
+            expect(actions.Switch.default.actions.InDefault.inputs.host.connection).toBe('shared_sharepointonline');
+        });
+
+        test("copies built-in actions without a host", () => {
+            const actions = copy([{ title: 'Compose', operationDefinition: { type: 'Compose', inputs: 'x', runAfter: {} } }]);
+
+            expect(actions.Compose).toEqual({ type: 'Compose', inputs: 'x', runAfter: {} });
+        });
+    });
 });
