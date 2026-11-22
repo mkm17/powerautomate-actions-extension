@@ -25,5 +25,23 @@
     "method": "POST",
     "title": "contenttype-add",
     "url": "_api/web/contenttypes"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-ctype-004-get\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"contenttype-get\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"GET\",\n        \"parameters/uri\": \"_api/web/contenttypes('{{CONTENT_TYPE_ID}}')?$expand=Parent\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json;odata=nometadata\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        }\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Gets a site content type by its StringId (get it from contenttype-list), including its parent content type.\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0083-4000-8000-000000000001\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-ctype-004-get",
+    "isFavorite": false,
+    "method": "GET",
+    "title": "contenttype-get",
+    "url": "_api/web/contenttypes('{{CONTENT_TYPE_ID}}')?$expand=Parent"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-ctype-005-field-list\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"contenttype-field-list\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"GET\",\n        \"parameters/uri\": \"_api/web/contenttypes('{{CONTENT_TYPE_ID}}')/fields?$select=Title,InternalName,TypeAsString,Required,Hidden\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json;odata=nometadata\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        }\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Lists the columns of a site content type by its StringId (get it from contenttype-list).\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0083-4000-8000-000000000002\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-ctype-005-field-list",
+    "isFavorite": false,
+    "method": "GET",
+    "title": "contenttype-field-list",
+    "url": "_api/web/contenttypes('{{CONTENT_TYPE_ID}}')/fields?$select=Title,InternalName,TypeAsString,Required,Hidden"
   }
 ]
