@@ -140,7 +140,11 @@ export class PlaceholderService {
                 // An action's own description is documentation, and Power Automate rejects ones longer than
                 // 256 characters. Payload fields that happen to be called "description" are still substituted.
                 const keepAsIs = isActionDefinition && key === 'description';
-                result[this.substituteInString(key, values)] = keepAsIs ? value : this.substituteDeep(value, values);
+                result[this.substituteInString(key, values)] = keepAsIs
+                    ? value
+                    : key === 'parameters/uri' && typeof value === 'string'
+                        ? this.substituteInUri(value, values)
+                        : this.substituteDeep(value, values);
             }
             return result;
         }
@@ -150,6 +154,63 @@ export class PlaceholderService {
     private isActionDefinition(node: object): boolean {
         const candidate = node as Record<string, unknown>;
         return typeof candidate.type === 'string' && ('inputs' in candidate || 'actions' in candidate || 'runAfter' in candidate);
+    }
+
+    // In a request URI a value inside '...' is an OData string literal, where an apostrophe is written ''
+    // (getByTitle('Bob''s List')). A '...' literal inside a Power Automate expression (@{...}) doubles
+    // apostrophes as well, and when such an expression sits inside an OData literal, as in
+    // DecodedUrl='@{concat(..., '{{FILE_PATH}}')}', both apply and an apostrophe becomes ''''.
+    private substituteInUri(text: string, values: Record<string, string>): string {
+        const placeholderAt = new RegExp(PLACEHOLDER_REGEX.source, 'y');
+        let result = '';
+        let inODataString = false;
+        let inExpression = false;
+        let inExpressionString = false;
+        let braceDepth = 0;
+        let i = 0;
+        while (i < text.length) {
+            placeholderAt.lastIndex = i;
+            const match = placeholderAt.exec(text);
+            if (match) {
+                const value = values[match[1]];
+                if (value === undefined) {
+                    result += match[0];
+                } else {
+                    const quotes = (inODataString ? 2 : 1) * (inExpression && inExpressionString ? 2 : 1);
+                    result += value.replace(/'/g, "'".repeat(quotes));
+                }
+                i += match[0].length;
+                continue;
+            }
+            const char = text[i];
+            if (!inExpression) {
+                if (char === '@' && text[i + 1] === '{') {
+                    inExpression = true;
+                    braceDepth = 0;
+                    result += '@{';
+                    i += 2;
+                    continue;
+                }
+                if (char === "'") {
+                    inODataString = !inODataString;
+                }
+            } else if (char === "'") {
+                inExpressionString = !inExpressionString;
+            } else if (!inExpressionString) {
+                if (char === '{') {
+                    braceDepth++;
+                } else if (char === '}') {
+                    if (braceDepth === 0) {
+                        inExpression = false;
+                    } else {
+                        braceDepth--;
+                    }
+                }
+            }
+            result += char;
+            i++;
+        }
+        return result;
     }
 
     // Strings such as a request body are JSON templates themselves: a placeholder inside one
