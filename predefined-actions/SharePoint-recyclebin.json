@@ -1,0 +1,38 @@
+[
+  {
+    "actionJson": "{\n  \"id\": \"20spo-recycle-001-restore\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"site-recyclebinitem-restore\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/site/RecycleBin/RestoreByIds\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        },\n        \"parameters/body\": \"{\\\"ids\\\":@{split(replace('{{ITEM_IDS}}', ' ', ''), ',')}}\"\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Restores items from the site collection recycle bin (first or second stage) to their original location. ITEM_IDS is a comma-separated list of recycle bin item IDs (from getRecycleBinItems).\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0088-4000-8000-000000000001\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-recycle-001-restore",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "site-recyclebinitem-restore",
+    "url": "_api/site/RecycleBin/RestoreByIds"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-recycle-002-remove\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"site-recyclebinitem-remove\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/site/RecycleBin/DeleteByIds\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        },\n        \"parameters/body\": \"{\\\"ids\\\":@{split(replace('{{ITEM_IDS}}', ' ', ''), ',')}}\"\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Permanently deletes items from the site collection recycle bin. They cannot be restored. ITEM_IDS is a comma-separated list of recycle bin item IDs (from getRecycleBinItems).\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0088-4000-8000-000000000002\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-recycle-002-remove",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "site-recyclebinitem-remove",
+    "url": "_api/site/RecycleBin/DeleteByIds"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-recycle-003-move\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"site-recyclebinitem-move\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/site/RecycleBin/MoveToSecondStageByIds\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        },\n        \"parameters/body\": \"{\\\"ids\\\":@{split(replace('{{ITEM_IDS}}', ' ', ''), ',')}}\"\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Moves items from the first-stage recycle bin to the second-stage (site collection) recycle bin. ITEM_IDS is a comma-separated list of recycle bin item IDs (from getRecycleBinItems).\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0088-4000-8000-000000000003\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-recycle-003-move",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "site-recyclebinitem-move",
+    "url": "_api/site/RecycleBin/MoveToSecondStageByIds"
+  },
+  {
+    "actionJson": "{\n  \"id\": \"20spo-recycle-004-clear\",\n  \"brandColor\": \"#007ee5\",\n  \"icon\": \"https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png\",\n  \"isTrigger\": false,\n  \"operationName\": \"site-recyclebinitem-clear\",\n  \"operationDefinition\": {\n    \"type\": \"OpenApiConnection\",\n    \"inputs\": {\n      \"host\": {\n        \"connectionName\": \"shared_sharepointonline\",\n        \"operationId\": \"HttpRequest\",\n        \"apiId\": \"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\"\n      },\n      \"parameters\": {\n        \"dataset\": \"{{SITE_URL}}\",\n        \"parameters/method\": \"POST\",\n        \"parameters/uri\": \"_api/web/RecycleBin/DeleteAll()\",\n        \"parameters/headers\": {\n          \"Accept\": \"application/json\",\n          \"Content-Type\": \"application/json;charset=utf-8\"\n        }\n      },\n      \"authentication\": {\n        \"type\": \"Raw\",\n        \"value\": \"@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']\"\n      }\n    },\n    \"runAfter\": {},\n    \"description\": \"Empties the first-stage recycle bin of this site. The items move to the second-stage (site collection) recycle bin, where they can still be restored.\",\n    \"metadata\": {\n      \"operationMetadataId\": \"a1b2c3d4-0088-4000-8000-000000000004\"\n    }\n  }\n}",
+    "icon": "https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/v1.0.1769/1.0.1769.4352/sharepointonline/icon.png",
+    "id": "20spo-recycle-004-clear",
+    "isFavorite": false,
+    "method": "POST",
+    "title": "site-recyclebinitem-clear",
+    "url": "_api/web/RecycleBin/DeleteAll()"
+  }
+]
