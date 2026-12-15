@@ -4,8 +4,8 @@ import { ActionType, IDataChromeMessage, AppElement, ICommunicationChromeMessage
 import { IActionModel } from './models/IActionModel';
 import { ISettingsModel } from './models/ISettingsModel';
 import { StorageService } from './services/StorageService';
-import { ExtensionCommunicationService, PredefinedActionsService, PlaceholderService } from './services';
-import { Icon, MessageBar, MessageBarType, Pivot, PivotItem } from '@fluentui/react';
+import { ExtensionCommunicationService, PredefinedActionsService, PlaceholderService, FlowService, ICurrentFlow, IGetCurrentFlowResponse } from './services';
+import { DefaultButton, Icon, MessageBar, MessageBarType, Pivot, PivotItem, PrimaryButton, Spinner, SpinnerSize } from '@fluentui/react';
 import ActionsList from './components/ActionsList';
 import Settings from './components/Settings';
 import PredefinedActionsList from './components/PredefinedActionsList';
@@ -33,6 +33,9 @@ function App(initialState?: IInitialState | undefined) {
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [settings, setSettings] = useState<ISettingsModel | null>(null);
   const [recordingTimeLeft, setRecordingTimeLeft] = useState<number | null>(null);
+  const [currentFlow, setCurrentFlow] = useState<ICurrentFlow | null>(null);
+  const [currentFlowActions, setCurrentFlowActions] = useState<IActionModel[]>([]);
+  const [isCurrentFlowLoading, setIsCurrentFlowLoading] = useState<boolean>(false);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -343,6 +346,10 @@ function App(initialState?: IInitialState | undefined) {
       case Mode.PredefinedActions:
         setPredefinedActions([]);
         break;
+      case Mode.CurrentFlow:
+        setCurrentFlow(null);
+        setCurrentFlowActions([]);
+        break;
     }
   }, [currentMode, storageService])
 
@@ -351,7 +358,8 @@ function App(initialState?: IInitialState | undefined) {
       currentMode === Mode.CopiedActions ? myClipboardActions?.filter(a => a.isSelected) :
         currentMode === Mode.Favorites ? favoriteActions?.filter(a => a.isSelected) :
           currentMode === Mode.PredefinedActions ? predefinedActions?.filter(a => a.isSelected) :
-            [];
+            currentMode === Mode.CurrentFlow ? currentFlowActions?.filter(a => a.isSelected) :
+              [];
 
     if (!selectedActions || selectedActions.length === 0) {
       setNotificationMessage("No actions selected");
@@ -364,7 +372,7 @@ function App(initialState?: IInitialState | undefined) {
       message: selectedActions,
     }
     communicationService.sendRequest(message, AppElement.ReactApp, AppElement.Content);
-  }, [actions, myClipboardActions, favoriteActions, predefinedActions, currentMode, communicationService])
+  }, [actions, myClipboardActions, favoriteActions, predefinedActions, currentFlowActions, currentMode, communicationService])
 
   const deleteAction = useCallback((action: IActionModel, oldActions: IActionModel[], setActionsFunc: (value: React.SetStateAction<IActionModel[]>)
     => void, actionType: ActionType) => {
@@ -433,6 +441,12 @@ function App(initialState?: IInitialState | undefined) {
         action.id === actionId ? { ...action, isFavorite } : action
       )
     );
+
+    setCurrentFlowActions(prevActions =>
+      (prevActions ?? []).map(action =>
+        action.id === actionId ? { ...action, isFavorite } : action
+      )
+    );
   }, [])
 
   const deleteFavoriteAction = useCallback((action: IActionModel) => {
@@ -488,12 +502,65 @@ function App(initialState?: IInitialState | undefined) {
     changeSelection(action, predefinedActions, setPredefinedActions);
   }, [changeSelection, predefinedActions])
 
+  const changeCurrentFlowActionSelection = useCallback((action: IActionModel) => {
+    changeSelection(action, currentFlowActions, setCurrentFlowActions);
+  }, [changeSelection, currentFlowActions])
+
+  const removeCurrentFlowAction = useCallback((action: IActionModel) => {
+    setCurrentFlowActions(prevActions => (prevActions ?? []).filter(a => a.id !== action.id));
+  }, [])
+
+  const loadCurrentFlow = useCallback(() => {
+    setIsCurrentFlowLoading(true);
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs && tabs[0];
+      const request = { tabId: tab?.id ?? -1, tabUrl: tab?.url ?? '' };
+      communicationService.sendRequest({ actionType: ActionType.GetCurrentFlow, message: request }, AppElement.ReactApp, AppElement.Background, (response?: IGetCurrentFlowResponse) => {
+        setIsCurrentFlowLoading(false);
+        if (!response || !response.flow) {
+          setNotificationMessage(response?.error || 'Could not read the flow - reload the Power Automate page and try again');
+          setIsSuccessNotification(false);
+          return;
+        }
+        const favoriteIds = new Set((favoriteActions ?? []).map(a => a.id));
+        setCurrentFlow(response.flow);
+        setCurrentFlowActions(FlowService.toActions(response.flow).map(a => ({ ...a, isFavorite: favoriteIds.has(a.id) })));
+        setNotificationMessage(`Loaded "${response.flow.displayName}"`);
+        setIsSuccessNotification(true);
+      });
+    });
+  }, [communicationService, favoriteActions])
+
+  const downloadCurrentFlow = useCallback(() => {
+    if (!currentFlow) { return; }
+    const content = JSON.stringify({
+      name: currentFlow.flowId,
+      properties: {
+        displayName: currentFlow.displayName,
+        definition: currentFlow.definition,
+        connectionReferences: currentFlow.connectionReferences
+      }
+    }, null, 2);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+    link.download = `${currentFlow.displayName.replace(/[\\/:*?"<>|]/g, '_')}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, [currentFlow])
+
+  const filteredCurrentFlowActions = useMemo(() => {
+    if (!searchTerm || searchTerm.trim() === '') { return currentFlowActions; }
+    const term = searchTerm.toLowerCase();
+    return currentFlowActions.filter(a => a.title.toLowerCase().includes(term) || a.url.toLowerCase().includes(term));
+  }, [currentFlowActions, searchTerm])
+
   const insertSelectedActionsToClipboard = useCallback(() => {
     const selectedActions = currentMode === Mode.Requests ? actions?.filter(a => a.isSelected) :
       currentMode === Mode.CopiedActions ? myClipboardActions?.filter(a => a.isSelected) :
         currentMode === Mode.Favorites ? favoriteActions?.filter(a => a.isSelected) :
           currentMode === Mode.PredefinedActions ? predefinedActions?.filter(a => a.isSelected) :
-            [];
+            currentMode === Mode.CurrentFlow ? currentFlowActions?.filter(a => a.isSelected) :
+              [];
 
     if (!selectedActions || selectedActions.length === 0) {
       setNotificationMessage("No actions selected");
@@ -506,7 +573,7 @@ function App(initialState?: IInitialState | undefined) {
       setNotificationMessage("Actions have been copied - now you can paste them in the Power Automate editor");
       setIsSuccessNotification(true);
     });
-  }, [actions, myClipboardActions, favoriteActions, predefinedActions, currentMode, communicationService])
+  }, [actions, myClipboardActions, favoriteActions, predefinedActions, currentFlowActions, currentMode, communicationService])
 
   const filterActionsBySearch = useCallback((actionsToFilter: IActionModel[]) => {
     if (!searchTerm || searchTerm.trim() === '') {
@@ -697,6 +764,9 @@ function App(initialState?: IInitialState | undefined) {
             case "Predefined Actions":
               setCurrentMode(Mode.PredefinedActions);
               break;
+            case "Current Flow":
+              setCurrentMode(Mode.CurrentFlow);
+              break;
           }
         }}>
           {<PivotItem
@@ -746,6 +816,32 @@ function App(initialState?: IInitialState | undefined) {
               placeholderService={placeholderService}
             />
           </PivotItem>}
+          {isPowerAutomatePage && (
+            <PivotItem headerText="Current Flow">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', flexWrap: 'wrap' }}>
+                <PrimaryButton
+                  text={currentFlow ? 'Reload flow' : 'Load current flow'}
+                  iconProps={{ iconName: 'Download' }}
+                  onClick={loadCurrentFlow}
+                  disabled={isCurrentFlowLoading}
+                />
+                {currentFlow && <DefaultButton text="Download JSON" iconProps={{ iconName: 'Save' }} onClick={downloadCurrentFlow} />}
+                {isCurrentFlowLoading && <Spinner size={SpinnerSize.small} />}
+                {currentFlow && <span title={currentFlow.flowId}><b>{currentFlow.displayName}</b> ({currentFlowActions.length} actions)</span>}
+              </div>
+              <ActionsList
+                actions={filteredCurrentFlowActions}
+                mode={Mode.CurrentFlow}
+                changeSelectionFunc={changeCurrentFlowActionSelection}
+                deleteActionFunc={removeCurrentFlowAction}
+                showButton={false}
+                toggleFavoriteFunc={toggleFavorite}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                placeholderService={placeholderService}
+              />
+            </PivotItem>
+          )}
           {settings?.showPredefinedActions && (
             <PivotItem headerText="Predefined Actions">
               <PredefinedActionsList

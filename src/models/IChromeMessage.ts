@@ -22,6 +22,7 @@ export enum ActionType {
     
     CheckIsNewPowerAutomateEditorV3,
     SetSelectedActionsIntoClipboardV3,
+    GetCurrentFlow,
 }
 
 export interface IDataChromeMessage {
