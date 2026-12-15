@@ -214,3 +214,33 @@
   color: #a19f9d;
   pointer-events: none;
 }
+
+.App-Lint-Results {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px 20px;
+  border-bottom: 1px solid #edebe9;
+}
+
+.App-Lint-Summary {
+  padding: 4px 0 6px;
+}
+
+.App-Lint-Issue {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 6px;
+  padding: 4px 0;
+  border-top: 1px solid #f3f2f1;
+}
+
+.App-Lint-Issue-Details {
+  color: #605e5c;
+  font-size: 12px;
+}
+
+.App-Lint-Action-Link {
+  color: #0078d4;
+  cursor: pointer;
+  text-decoration: underline;
+}

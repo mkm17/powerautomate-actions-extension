@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Stack, Text, Separator, Toggle, TooltipHost, TextField, ChoiceGroup, IChoiceGroupOption, PrimaryButton, DefaultButton, MessageBar, MessageBarType, IconButton, Label, Icon } from '@fluentui/react';
 import { IStorageService } from '../services/interfaces';
 import { ISettingsModel, defaultSettings, IActionModel } from '../models';
 import { GlobalPlaceholders, PlaceholderService } from '../services/PlaceholderService';
+import { LintService } from '../services/LintService';
+import PplintSettings from './PplintSettings';
 
 interface SettingsProps {
   storageService: IStorageService;
@@ -20,6 +22,13 @@ const Settings: React.FC<SettingsProps> = ({ storageService, onSettingsChange, o
   const [newVariantInputs, setNewVariantInputs] = useState<Record<string, string>>({});
   const [isPlaceholdersExpanded, setIsPlaceholdersExpanded] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lintService = useMemo(() => new LintService(), []);
+  const [isLintSettingsExpanded, setIsLintSettingsExpanded] = useState(false);
+
+  const handlePplintConfigSave = useCallback(async (configText: string) => {
+    const updatedSettings = await storageService.updateSettings({ pplintConfig: configText });
+    setSettings(updatedSettings);
+  }, [storageService]);
 
   const loadGlobalPlaceholders = useCallback(async () => {
     if (!placeholderService) return;
@@ -627,6 +636,20 @@ const Settings: React.FC<SettingsProps> = ({ storageService, onSettingsChange, o
           </Stack>
         </>
       )}
+
+      <Separator />
+
+      <Stack tokens={{ childrenGap: 12 }}>
+        <Stack horizontal verticalAlign="center" tokens={{ childrenGap: 8 }} styles={{ root: { cursor: 'pointer' } }} onClick={() => setIsLintSettingsExpanded(!isLintSettingsExpanded)}>
+          <Icon iconName={isLintSettingsExpanded ? 'ChevronDown' : 'ChevronRight'} />
+          <Text variant="medium" styles={{ root: { fontWeight: 600 } }}>
+            Flow Linting (pplint)
+          </Text>
+        </Stack>
+        {isLintSettingsExpanded && (
+          <PplintSettings configText={settings.pplintConfig || ''} onSave={handlePplintConfigSave} lintService={lintService} />
+        )}
+      </Stack>
     </Stack>
   );
 };
