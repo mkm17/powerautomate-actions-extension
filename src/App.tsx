@@ -9,11 +9,14 @@ import { DefaultButton, Icon, MessageBar, MessageBarType, Pivot, PivotItem, Prim
 import ActionsList from './components/ActionsList';
 import Settings from './components/Settings';
 import PredefinedActionsList from './components/PredefinedActionsList';
+import LintResults from './components/LintResults';
+import { ILintIssue, LintService } from './services/LintService';
 
 function App(initialState?: IInitialState | undefined) {
   const storageService = useMemo(() => { return new StorageService(); }, []);
   const communicationService = useMemo(() => { return new ExtensionCommunicationService(); }, []);
   const predefinedActionsService = useMemo(() => { return new PredefinedActionsService(); }, []);
+  const lintService = useMemo(() => { return new LintService(); }, []);
   const placeholderService = useMemo(() => new PlaceholderService(), []);
   const [isRecording, setIsRecording] = useState<boolean>(initialState?.isRecording || false);
   const [isPowerAutomatePage, setIsPowerAutomatePage] = useState<boolean>(initialState?.isPowerAutomatePage || false);
@@ -36,6 +39,8 @@ function App(initialState?: IInitialState | undefined) {
   const [currentFlow, setCurrentFlow] = useState<ICurrentFlow | null>(null);
   const [currentFlowActions, setCurrentFlowActions] = useState<IActionModel[]>([]);
   const [isCurrentFlowLoading, setIsCurrentFlowLoading] = useState<boolean>(false);
+  const [lintIssues, setLintIssues] = useState<ILintIssue[] | null>(null);
+  const [isLinting, setIsLinting] = useState<boolean>(false);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -349,6 +354,7 @@ function App(initialState?: IInitialState | undefined) {
       case Mode.CurrentFlow:
         setCurrentFlow(null);
         setCurrentFlowActions([]);
+        setLintIssues(null);
         break;
     }
   }, [currentMode, storageService])
@@ -523,6 +529,7 @@ function App(initialState?: IInitialState | undefined) {
           return;
         }
         const favoriteIds = new Set((favoriteActions ?? []).map(a => a.id));
+        setLintIssues(null);
         setCurrentFlow(response.flow);
         setCurrentFlowActions(FlowService.toActions(response.flow).map(a => ({ ...a, isFavorite: favoriteIds.has(a.id) })));
         setNotificationMessage(`Loaded "${response.flow.displayName}"`);
@@ -530,6 +537,20 @@ function App(initialState?: IInitialState | undefined) {
       });
     });
   }, [communicationService, favoriteActions])
+
+  const lintCurrentFlow = useCallback(async () => {
+    if (!currentFlow) { return; }
+    setIsLinting(true);
+    const latestSettings = await storageService.getSettings();
+    const result = await lintService.lint(currentFlow, latestSettings.pplintConfig);
+    setIsLinting(false);
+    if (result.error) {
+      setNotificationMessage(result.error);
+      setIsSuccessNotification(false);
+      return;
+    }
+    setLintIssues(result.issues);
+  }, [currentFlow, lintService, storageService])
 
   const downloadCurrentFlow = useCallback(() => {
     if (!currentFlow) { return; }
@@ -825,10 +846,12 @@ function App(initialState?: IInitialState | undefined) {
                   onClick={loadCurrentFlow}
                   disabled={isCurrentFlowLoading}
                 />
+                {currentFlow && <DefaultButton text="Lint flow" iconProps={{ iconName: 'TestBeakerSolid' }} onClick={lintCurrentFlow} disabled={isLinting} />}
                 {currentFlow && <DefaultButton text="Download JSON" iconProps={{ iconName: 'Save' }} onClick={downloadCurrentFlow} />}
-                {isCurrentFlowLoading && <Spinner size={SpinnerSize.small} />}
+                {(isCurrentFlowLoading || isLinting) && <Spinner size={SpinnerSize.small} />}
                 {currentFlow && <span title={currentFlow.flowId}><b>{currentFlow.displayName}</b> ({currentFlowActions.length} actions)</span>}
               </div>
+              {lintIssues && <LintResults issues={lintIssues} onSelectAction={setSearchTerm} />}
               <ActionsList
                 actions={filteredCurrentFlowActions}
                 mode={Mode.CurrentFlow}

@@ -8,6 +8,8 @@ export interface ISettingsModel {
   showPredefinedActions?: boolean;
   predefinedActionsUrl?: string;
   loadDefaultPredefinedActions?: boolean;
+  /** pplint configuration in the .pplintrc.json format; empty means the recommended profile. */
+  pplintConfig?: string;
 }
 
 export const defaultSettings: ISettingsModel = {
@@ -20,4 +22,5 @@ export const defaultSettings: ISettingsModel = {
   showPredefinedActions: true,
   predefinedActionsUrl: '',
   loadDefaultPredefinedActions: true,
+  pplintConfig: '',
 };
