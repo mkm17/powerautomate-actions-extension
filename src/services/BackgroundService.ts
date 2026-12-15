@@ -1,10 +1,19 @@
 import { ActionType, AppElement, ICommunicationChromeMessage } from "../models";
 import { IBackgroundService, IStorageService, IExtensionCommunicationService, IActionService } from "./interfaces";
 
+interface IRecordingPageCheck {
+    url: string;
+    isRecordingPage: boolean;
+    checkedAt: number;
+}
+
+// A page can say "not a recording page" while it is still loading (the SharePoint chrome is not rendered yet),
+// so a negative answer is only trusted for a short time; a positive one holds until the tab navigates.
+const NOT_RECORDING_PAGE_RECHECK_MS = 2000;
+
 export class BackgroundService implements IBackgroundService {
     private actionsWithBody: chrome.webRequest.WebRequestBodyDetails[] = [];
-    private previousUrl = '';
-    private isRecordingPageVar = false;
+    private recordingPageChecks = new Map<number, IRecordingPageCheck>();
 
     constructor(private storageService: IStorageService, private communicationService: IExtensionCommunicationService, private actionsService: IActionService) {
     }
@@ -45,7 +54,7 @@ export class BackgroundService implements IBackgroundService {
         try {
             const isRecording = await this.storageService.getIsRecordingValue();
             if (isRecording) {
-                const isRecordingPage = await this.checkIfPageIsRecordingPage();
+                const isRecordingPage = await this.checkIfPageIsRecordingPage(req.tabId);
                 if (!isRecordingPage) { return; }
 
                 const foundAction = this.actionsWithBody.find((action) => action.requestId === req.requestId);
@@ -78,6 +87,10 @@ export class BackgroundService implements IBackgroundService {
         },
             ["requestBody"]);
 
+        chrome.tabs?.onRemoved?.addListener((tabId) => {
+            this.recordingPageChecks.delete(tabId);
+        });
+
         chrome.webRequest.onBeforeSendHeaders.addListener((req) => {
             this.handleRequest(req);
         }, {
@@ -92,39 +105,46 @@ export class BackgroundService implements IBackgroundService {
         return message.to === AppElement.Background;
     }
 
-    public getCurrentTabUrl(): Promise<string> {
-        return new Promise((resolve, reject) => {
-            chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-                if (tabs.length > 0) {
-                    const tab = tabs[0];
-                    resolve(tab.url ? tab.url : '');
-                } else {
-                    reject(new Error('No active tab found'));
-                }
+    // Requests are checked against the tab that sent them, not the tab that happens to be active, and only the
+    // top frame is asked: with all_frames content scripts, a hidden iframe could otherwise answer first.
+    private checkIfPageIsRecordingPage = async (tabId: number): Promise<boolean> => {
+        if (tabId < 0) { return false; }
+
+        const settings = await this.storageService.getSettings();
+        if (settings.isRecordingPage === true) { return true; }
+
+        const url = await this.getTabUrl(tabId);
+        const previousCheck = this.recordingPageChecks.get(tabId);
+        if (previousCheck && previousCheck.url === url
+            && (previousCheck.isRecordingPage || Date.now() - previousCheck.checkedAt < NOT_RECORDING_PAGE_RECHECK_MS)) {
+            return previousCheck.isRecordingPage;
+        }
+
+        const isRecordingPage = await this.askTabIfRecordingPage(tabId);
+        this.recordingPageChecks.set(tabId, { url, isRecordingPage, checkedAt: Date.now() });
+        return isRecordingPage;
+    }
+
+    private getTabUrl(tabId: number): Promise<string> {
+        return new Promise((resolve) => {
+            chrome.tabs.get(tabId, (tab) => {
+                resolve(chrome.runtime.lastError || !tab?.url ? '' : tab.url);
             });
         });
     }
 
-    public isRecordingPage(): Promise<boolean> {
-        return new Promise((resolve, reject) => {
-            this.communicationService.sendRequest({ actionType: ActionType.CheckRecordingPage, message: "Check Recording Page" }, AppElement.Background, AppElement.Content,
-                (response) => {
-                    resolve(response)
-                });
+    private askTabIfRecordingPage(tabId: number): Promise<boolean> {
+        const message: ICommunicationChromeMessage = {
+            actionType: ActionType.CheckRecordingPage,
+            message: 'Check Recording Page',
+            from: AppElement.Background,
+            to: AppElement.Content
+        };
+        return new Promise((resolve) => {
+            chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, (response) => {
+                // No content script in the tab (e.g. it was open before the extension was installed).
+                resolve(!chrome.runtime.lastError && response === true);
+            });
         });
-    }
-
-    private checkUrlChange = async () => {
-        const url = await this.getCurrentTabUrl();
-        return (this.previousUrl !== url);
-    }
-
-    private checkIfPageIsRecordingPage = async () => {
-        const urlHasChanged = await this.checkUrlChange();
-        if (urlHasChanged) {
-            this.isRecordingPageVar = await this.isRecordingPage();
-        }
-
-        return this.isRecordingPageVar
     }
 }
