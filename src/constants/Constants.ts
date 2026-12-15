@@ -4,6 +4,7 @@ export class Constants {
     public static readonly PowerAppsUrl = 'make.powerapps.com';
 
     public static readonly SharePointIcon = 'https://conn-afd-prod-endpoint-bmc9bqahasf3grgk.b01.azurefd.net/releases/v1.0.1723/1.0.1723.3986/sharepointonline/icon.png';
+    public static readonly FlowActionIcon = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#486991"/><path d="M9 11h14v2H9zm0 4h14v2H9zm0 4h9v2H9z" fill="#fff"/></svg>');
     public static readonly HttpRequestIcon = 'https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/http.a0aaded8.png';
 
     public static readonly MyClipboardItemClass = 'fl-MyClipboardRecommendationItem';
