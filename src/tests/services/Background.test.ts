@@ -387,4 +387,87 @@ describe("BackgroundService", () => {
         });
 
     });
+describe("checkIfPageIsRecordingPage", () => {
+        let tabUrl: string;
+        let pageAnswer: boolean | undefined;
+        let tabsGet: jest.Mock;
+        let tabsSendMessage: jest.Mock;
+        const check = (tabId: number): Promise<boolean> => backgroundService['checkIfPageIsRecordingPage'](tabId);
+
+        beforeEach(() => {
+            tabUrl = 'https://contoso.sharepoint.com/sites/team';
+            pageAnswer = true;
+            tabsGet = jest.fn((tabId, callback) => callback({ id: tabId, url: tabUrl }));
+            tabsSendMessage = jest.fn((tabId, message, options, callback) => callback(pageAnswer));
+            (global as any).chrome = { tabs: { get: tabsGet, sendMessage: tabsSendMessage }, runtime: {} };
+            storageServiceMock.getSettings = jest.fn().mockResolvedValue({ isRecordingPage: null });
+        });
+
+        afterEach(() => {
+            delete (global as any).chrome;
+        });
+
+        it('asks only the top frame of the tab that sent the request', async () => {
+            await expect(check(7)).resolves.toBe(true);
+
+            expect(tabsSendMessage).toHaveBeenCalledWith(7,
+                expect.objectContaining({ actionType: ActionType.CheckRecordingPage, to: AppElement.Content }),
+                { frameId: 0 }, expect.any(Function));
+        });
+
+        it('remembers a positive answer until the tab navigates', async () => {
+            await check(7);
+            await check(7);
+            expect(tabsSendMessage).toHaveBeenCalledTimes(1);
+
+            tabUrl = 'https://contoso.sharepoint.com/sites/other';
+            await check(7);
+            expect(tabsSendMessage).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps the answers of different tabs apart', async () => {
+            await check(7);
+            pageAnswer = false;
+
+            await expect(check(8)).resolves.toBe(false);
+            await expect(check(7)).resolves.toBe(true);
+        });
+
+        it('asks again shortly after a negative answer, as the page may still be loading', async () => {
+            const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+            pageAnswer = false;
+            await expect(check(7)).resolves.toBe(false);
+
+            pageAnswer = true;
+            await expect(check(7)).resolves.toBe(false);
+            expect(tabsSendMessage).toHaveBeenCalledTimes(1);
+
+            now.mockReturnValue(3500);
+            await expect(check(7)).resolves.toBe(true);
+            expect(tabsSendMessage).toHaveBeenCalledTimes(2);
+            now.mockRestore();
+        });
+
+        it('records every page when the recording page mode is forced in the settings', async () => {
+            storageServiceMock.getSettings.mockResolvedValue({ isRecordingPage: true });
+            pageAnswer = false;
+
+            await expect(check(7)).resolves.toBe(true);
+            expect(tabsSendMessage).not.toHaveBeenCalled();
+        });
+
+        it('treats a tab without the content script as not a recording page', async () => {
+            tabsSendMessage.mockImplementation((tabId, message, options, callback) => {
+                (global as any).chrome.runtime.lastError = { message: 'Receiving end does not exist.' };
+                callback(undefined);
+            });
+
+            await expect(check(7)).resolves.toBe(false);
+        });
+
+        it('ignores requests that do not come from a tab', async () => {
+            await expect(check(-1)).resolves.toBe(false);
+            expect(tabsSendMessage).not.toHaveBeenCalled();
+        });
+    });
 });
