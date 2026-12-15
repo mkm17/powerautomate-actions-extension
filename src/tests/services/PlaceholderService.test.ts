@@ -390,6 +390,54 @@ describe("PlaceholderService", () => {
     });
     const bodyOf = (actionJson: string) => JSON.parse(actionJson).operationDefinition.inputs.parameters["parameters/body"];
 
+    const uriOf = (actionJson: string) => JSON.parse(actionJson).operationDefinition.inputs.parameters["parameters/uri"];
+
+    it("doubles apostrophes of a value inside an OData string literal of the URI", () => {
+      const action = buildAction({ "parameters/uri": "_api/web/lists/getByTitle('{{LIST_TITLE}}')/items" });
+
+      const result = placeholderService.substitutePlaceholders(action, { LIST_TITLE: "Bob's List" });
+
+      expect(uriOf(result)).toBe("_api/web/lists/getByTitle('Bob''s List')/items");
+    });
+
+    it("quadruples apostrophes of a value in an expression literal that sits in an OData literal", () => {
+      const action = buildAction({
+        "parameters/uri": "_api/web/GetFileByServerRelativePath(DecodedUrl='@{replace(concat(uriPath('{{SITE_URL}}'), '/', '{{FILE_PATH}}'), '//', '/')}')/ListItemAllFields",
+      });
+
+      const result = placeholderService.substitutePlaceholders(action, {
+        SITE_URL: "https://contoso.sharepoint.com/sites/team",
+        FILE_PATH: "Shared Documents/Manager's Report.docx",
+      });
+
+      expect(uriOf(result)).toBe(
+        "_api/web/GetFileByServerRelativePath(DecodedUrl='@{replace(concat(uriPath('https://contoso.sharepoint.com/sites/team'), '/', 'Shared Documents/Manager''''s Report.docx'), '//', '/')}')/ListItemAllFields");
+    });
+
+    it("leaves values outside quotes and values without apostrophes unchanged in the URI", () => {
+      const action = buildAction({ "parameters/uri": "_api/web/navigation/GetNodeById({{NODE_ID}})?$filter=Title eq '{{TITLE}}'" });
+
+      const result = placeholderService.substitutePlaceholders(action, { NODE_ID: "12", TITLE: "Home" });
+
+      expect(uriOf(result)).toBe("_api/web/navigation/GetNodeById(12)?$filter=Title eq 'Home'");
+    });
+
+    it("tracks OData literals that already contain escaped apostrophes", () => {
+      const action = buildAction({ "parameters/uri": "_api/web/lists/getByTitle('It''s')/views/getByTitle('{{VIEW_TITLE}}')" });
+
+      const result = placeholderService.substitutePlaceholders(action, { VIEW_TITLE: "Bob's view" });
+
+      expect(uriOf(result)).toBe("_api/web/lists/getByTitle('It''s')/views/getByTitle('Bob''s view')");
+    });
+
+    it("does not change apostrophes in the request body", () => {
+      const action = buildAction({ "parameters/body": '{"Title":"{{TITLE}}"}' });
+
+      const result = placeholderService.substitutePlaceholders(action, { TITLE: "Bob's" });
+
+      expect(JSON.parse(bodyOf(result)).Title).toBe("Bob's");
+    });
+
     it("JSON-escapes values inserted into a string literal of a JSON body", () => {
       const action = buildAction({ "parameters/body": '{"parameters":{"RenderOptions":2,"ViewXml":"{{VIEW_XML}}"}}' });
       const viewXml = '<View><Query><Where><Eq><FieldRef Name="Title"/><Value Type="Text">A</Value></Eq></Where></Query></View>';

@@ -102,16 +102,44 @@ export class ContentService implements IContentService {
             mslaNode: true
         }
 
+        const actions = itemToSave.serializedValue.actions;
         for (let action of messageContent) {
             const actionJson = JSON.parse(action.actionJson);
-            itemToSave.serializedValue.actions[action.title] = actionJson.operationDefinition;
-            itemToSave.serializedValue.actions[action.title].runAfter = {};
-            if (actionJson.operationDefinition.inputs.host && actionJson.operationDefinition.inputs.host.connectionName) {
-                itemToSave.serializedValue.actions[action.title].inputs.host.connection = actionJson.operationDefinition.inputs.host.connectionName;
-            }
+            const operationDefinition = actionJson.operationDefinition;
+            operationDefinition.runAfter = {};
+            this.setConnectionReferences(operationDefinition);
+            actions[this.getUniqueActionName(action.title, actions)] = operationDefinition;
         }
 
         return JSON.stringify(itemToSave);
+    }
+
+    // Recorded actions are titled after the last URL segment, so two calls to the same endpoint share a title.
+    // Keyed by title, the later one would silently replace the earlier one in the copied Scope.
+    private getUniqueActionName(title: string, actions: Record<string, unknown>): string {
+        let name = title;
+        for (let i = 2; name in actions; i++) {
+            name = `${title}_${i}`;
+        }
+        return name;
+    }
+
+    // The new editor needs inputs.host.connection on every connector action, including the ones nested in a
+    // Scope, Condition or Switch, which have no inputs of their own.
+    private setConnectionReferences(action: any): void {
+        if (!action || typeof action !== 'object') {
+            return;
+        }
+        const host = action.inputs?.host;
+        if (host?.connectionName) {
+            host.connection = host.connectionName;
+        }
+        const branches = [action, action.else, action.default, ...Object.values(action.cases ?? {})];
+        for (const branch of branches) {
+            for (const child of Object.values((branch as any)?.actions ?? {})) {
+                this.setConnectionReferences(child);
+            }
+        }
     }
 
     private isCorrectReceiver = (message: ICommunicationChromeMessage) => {

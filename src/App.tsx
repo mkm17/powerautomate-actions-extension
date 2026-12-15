@@ -12,6 +12,9 @@ import PredefinedActionsList from './components/PredefinedActionsList';
 import LintResults from './components/LintResults';
 import { ILintIssue, LintService } from './services/LintService';
 
+// The content script answers with no payload when it could not build the clipboard content.
+const V3_COPY_FAILED_MESSAGE = 'Could not copy the actions - reload the Power Automate page and try again';
+
 function App(initialState?: IInitialState | undefined) {
   const storageService = useMemo(() => { return new StorageService(); }, []);
   const communicationService = useMemo(() => { return new ExtensionCommunicationService(); }, []);
@@ -220,6 +223,11 @@ function App(initialState?: IInitialState | undefined) {
         AppElement.ReactApp,
         AppElement.Content,
         (response) => {
+          if (!response) {
+            setNotificationMessage(V3_COPY_FAILED_MESSAGE);
+            setIsSuccessNotification(false);
+            return;
+          }
           navigator.clipboard.writeText(response);
           setNotificationMessage("Action copied — paste it in the Power Automate editor");
           setIsSuccessNotification(true);
@@ -590,6 +598,11 @@ function App(initialState?: IInitialState | undefined) {
     }
 
     communicationService.sendRequest({ actionType: ActionType.SetSelectedActionsIntoClipboardV3, message: selectedActions }, AppElement.ReactApp, AppElement.Content, (response) => {
+      if (!response) {
+        setNotificationMessage(V3_COPY_FAILED_MESSAGE);
+        setIsSuccessNotification(false);
+        return;
+      }
       navigator.clipboard.writeText(response);
       setNotificationMessage("Actions have been copied - now you can paste them in the Power Automate editor");
       setIsSuccessNotification(true);
