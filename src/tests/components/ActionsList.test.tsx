@@ -93,7 +93,6 @@ describe('ActionsList', () => {
     test('should render header correctly', () => {
       render(<ActionsList {...defaultProps} />);
       
-      expect(screen.getByText('Select')).toBeInTheDocument();
       expect(screen.getByText('Title')).toBeInTheDocument();
       expect(screen.getByText('Method')).toBeInTheDocument();
     });
@@ -267,7 +266,6 @@ describe('ActionsList', () => {
       render(<ActionsList {...defaultProps} actions={[]} />);
       
       // Header should still be present
-      expect(screen.getByText('Select')).toBeInTheDocument();
       expect(screen.getByText('Title')).toBeInTheDocument();
       expect(screen.getByText('Method')).toBeInTheDocument();
       
@@ -281,7 +279,6 @@ describe('ActionsList', () => {
       render(<ActionsList {...defaultProps} actions={undefined as any} />);
       
       // Should not crash and header should still render
-      expect(screen.getByText('Select')).toBeInTheDocument();
       expect(screen.getByText('Title')).toBeInTheDocument();
       expect(screen.getByText('Method')).toBeInTheDocument();
     });

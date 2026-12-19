@@ -191,31 +191,32 @@ const PredefinedActionsList: React.FC<IPredefinedActionsListProps> = (props) => 
                 <Checkbox className='App-Action-Checkbox' checked={action.isSelected} defaultChecked={action.isSelected} onChange={() => { props.changeSelectionFunc?.(action) }}></Checkbox>
                 <img src={action.icon} className='App-Action-Icon' alt={action.title}></img>
                 <span className='App-Action-Element'>{action.title}</span>
-                <span className='App-Action-Element'>{action.method}</span>
-                <Icon
-                    className='App-Action-Info'
-                    iconName='Info'
-                    onClick={() => showActionDetails(action)}
-                    title="Show Action Details"
-                ></Icon>
-                {hasPlaceholders && (
+                <span className='App-Action-Element App-Action-Method' title={action.method}>{action.method}</span>
+                <div className='App-Action-Buttons'>
                     <Icon
                         className='App-Action-Info'
-                        iconName='VariableGroup'
-                        onClick={() => setActionForCopyWithOptions(action)}
-                        title="Copy with options (fill placeholders)"
-                        style={{ color: '#0078d4' }}
+                        iconName='Info'
+                        onClick={() => showActionDetails(action)}
+                        title="Show Action Details"
                     ></Icon>
-                )}
-                {props.toggleFavoriteFunc && (
-                    <Icon
-                        className='App-Action-Favorite'
-                        iconName={action.isFavorite ? 'FavoriteStarFill' : 'FavoriteStar'}
-                        onClick={() => { props.toggleFavoriteFunc!(action) }}
-                        title={action.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-                    ></Icon>
-                )}
-                <div style={{ width: '30px' }}></div>
+                    {hasPlaceholders && (
+                        <Icon
+                            className='App-Action-Info'
+                            iconName='VariableGroup'
+                            onClick={() => setActionForCopyWithOptions(action)}
+                            title="Copy with options (fill placeholders)"
+                            style={{ color: '#0078d4' }}
+                        ></Icon>
+                    )}
+                    {props.toggleFavoriteFunc && (
+                        <Icon
+                            className='App-Action-Favorite'
+                            iconName={action.isFavorite ? 'FavoriteStarFill' : 'FavoriteStar'}
+                            onClick={() => { props.toggleFavoriteFunc!(action) }}
+                            title={action.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                        ></Icon>
+                    )}
+                </div>
             </div>
         );
     }, [props, showActionDetails]);
@@ -241,19 +242,16 @@ const PredefinedActionsList: React.FC<IPredefinedActionsListProps> = (props) => 
     }, [props.actions, props.searchTerm, selectedCategory, searchTextById]);
 
     const renderHeader = useCallback(() => {
-        const headerClassName = `App-Action-Header ${props.toggleFavoriteFunc ? 'App-Action-Header--with-favorite' : 'App-Action-Header--without-favorite'}`;
         return (
-            <div className={headerClassName}>
-                <span>Select</span>
+            <div className='App-Action-Header'>
                 <span></span>
-                <span>Title</span>
-                <span>Method</span>
-                <span>Info</span>
-                {props.toggleFavoriteFunc && <span>Fav</span>}
+                <span></span>
+                <span className='App-Action-Element'>Title</span>
+                <span className='App-Action-Element'>Method</span>
                 <span></span>
             </div>
         );
-    }, [props.toggleFavoriteFunc]);
+    }, []);
 
     const { searchTerm, onSearchChange, onRefresh } = props;
 

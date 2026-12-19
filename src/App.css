@@ -1,16 +1,19 @@
+/* The popup is sized by this content; the side panel and a tab fill their window (html.is-panel). */
 .App {
   text-align: center;
-  max-height: 600px;
   height: 570px;
-  overflow-y: hidden;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
+html.is-panel .App {
+  height: 100vh;
+}
+
 @media (min-width: 601px) {
   .App {
-    height: 100%;
-    overflow-y: hidden;
+    height: 100vh;
   }
 }
 
@@ -18,54 +21,49 @@
   background-color: #282c34;
   width: 100%;
   height: 52px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   font-size: 26px;
   color: white;
 }
 
-.App-Action-Header {
-  display: grid;
-  grid-template-columns: 80px 30px 200px 60px 75px 75px;
-  grid-gap: 10px;
-  padding: 10px 20px;
-  background-color: #282c34;
-  color: #fff;
+/* Tabs take the space left under the header; the action list in a tab scrolls on its own. */
+.App-Pivot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.App-Action-Header--with-favorite {
-  grid-template-columns: 80px 30px 200px 60px 30px 30px 30px;
-}
-
-.App-Action-Header--without-favorite {
-  grid-template-columns: 80px 30px 200px 60px 30px 30px;
-}
-
-@media (min-width: 601px) {
-  .App-Action-Header {
-    grid-template-columns: 80px 30px 1fr 60px 75px 75px;
-  }
-
-  .App-Action-Header--with-favorite {
-    grid-template-columns: 80px 30px 1fr 60px 30px 30px 30px;
-  }
-
-  .App-Action-Header--without-favorite {
-    grid-template-columns: 80px 30px 1fr 60px 30px 30px;
-  }
+.App-Pivot > div:last-child,
+.App-Pivot > div:last-child > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .App-Actions {
-  height: 350px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
-@media (min-width: 601px) {
-  .App-Actions {
-    flex: 1;
-    min-height: 300px;
-    overflow-y: auto;
-  }
+/* Header and rows share one grid: select, icon, title, method, buttons. */
+.App-Action-Header,
+.App-Action-Row {
+  display: grid;
+  grid-template-columns: 32px 30px minmax(0, 2fr) minmax(0, 1fr) 96px;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.App-Action-Header {
+  background-color: #282c34;
+  color: #fff;
+  flex-shrink: 0;
 }
 
 .App-Action-Icon {
@@ -76,21 +74,24 @@
 .App-Action-Select {
   cursor: pointer;
   font-size: 20px;
-  margin-top: 5px;
 }
 
-.App-Action-Delete {
+.App-Action-Buttons {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.App-Action-Delete,
+.App-Action-Info,
+.App-Action-Favorite {
   cursor: pointer;
-  margin: 0 5px;
   padding: 5px;
+  font-size: 16px;
 }
 
 .App-Action-Info {
-  cursor: pointer;
-  margin: 0 5px;
-  padding: 5px;
   color: #0078d4;
-  font-size: 16px;
 }
 
 .App-Action-Info:hover {
@@ -98,44 +99,19 @@
 }
 
 .App-Action-Favorite {
-  cursor: pointer;
-  margin: 0 5px;
-  padding: 5px;
   color: #FFD700;
-}
-
-.App-Action-Row {
-  display: grid;
-  grid-template-columns: 80px 30px 200px 60px 30px 30px 30px;
-  grid-gap: 10px;
-  padding: 10px 20px;
-}
-
-.App-Action-Row:has(.App-Action-Favorite) {
-  grid-template-columns: 80px 30px 200px 60px 30px 30px 30px;
-}
-
-@media (min-width: 601px) {
-  .App-Action-Row {
-    grid-template-columns: 80px 30px 1fr 60px 30px 30px 30px;
-  }
-
-  .App-Action-Row:has(.App-Action-Favorite) {
-    grid-template-columns: 80px 30px 1fr 60px 30px 30px 30px;
-  }
 }
 
 .App-Action-Element {
   overflow: hidden;
   text-overflow: ellipsis;
-  margin: auto;
-  width: 100%;
+  white-space: nowrap;
+  text-align: left;
 }
 
 .App-Action-Checkbox {
   display: flex;
   justify-content: center;
-  padding: 5px;
 }
 
 .App-icon {
@@ -146,21 +122,6 @@
 
 .App-link {
   color: #61dafb;
-}
-
-.App-Action-Header {
-  display: grid;
-  grid-template-columns: 80px 30px 200px 60px 30px 30px 30px;
-  grid-gap: 10px;
-  padding: 10px 20px;
-  background-color: #282c34;
-  color: #fff;
-}
-
-@media (min-width: 601px) {
-  .App-Action-Header {
-    grid-template-columns: 80px 30px 1fr 60px 30px 30px 30px;
-  }
 }
 
 .Current-Action-Icon {
@@ -240,6 +201,12 @@
 }
 
 .App-Lint-Action-Link {
+  color: #0078d4;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.App-Action-Link {
   color: #0078d4;
   cursor: pointer;
   text-decoration: underline;

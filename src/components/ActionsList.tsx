@@ -15,6 +15,9 @@ export interface IActionsListProps {
     searchTerm: string;
     onSearchChange: (searchTerm: string) => void;
     placeholderService: PlaceholderService;
+    /** When set, the action title is a link that calls this, e.g. to show the action in the open flow. */
+    onTitleClick?: (action: IActionModel) => void;
+    titleClickHint?: string;
 }
 
 const ActionsList: React.FC<IActionsListProps> = (props) => {
@@ -334,23 +337,27 @@ const ActionsList: React.FC<IActionsListProps> = (props) => {
                 :
                 <Checkbox className='App-Action-Checkbox' checked={action.isSelected} defaultChecked={action.isSelected} onChange={() => { props.changeSelectionFunc(action) }}></Checkbox>}
             <img src={action.icon} className='App-Action-Icon' alt={action.title}></img>
-            <span className='App-Action-Element'>{action.title}</span>
-            <span className='App-Action-Element'>{action.method}</span>
-            <Icon 
-                className='App-Action-Info' 
-                iconName='Info' 
-                onClick={() => { showActionDetails(action) }} 
-                title="Show Action Details"
-            ></Icon>
-            {props.toggleFavoriteFunc && (
+            {props.onTitleClick
+                ? <span className='App-Action-Element App-Action-Link' onClick={() => props.onTitleClick!(action)} title={props.titleClickHint}>{action.title}</span>
+                : <span className='App-Action-Element'>{action.title}</span>}
+            <span className='App-Action-Element App-Action-Method' title={action.method}>{action.method}</span>
+            <div className='App-Action-Buttons'>
                 <Icon 
-                    className='App-Action-Favorite' 
-                    iconName={action.isFavorite ? 'FavoriteStarFill' : 'FavoriteStar'} 
-                    onClick={() => { props.toggleFavoriteFunc!(action) }} 
-                    title={action.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                    className='App-Action-Info' 
+                    iconName='Info' 
+                    onClick={() => { showActionDetails(action) }} 
+                    title="Show Action Details"
                 ></Icon>
-            )}
-            <Icon className='App-Action-Delete' iconName='Delete' onClick={() => { props.deleteActionFunc(action) }}></Icon>
+                {props.toggleFavoriteFunc && (
+                    <Icon 
+                        className='App-Action-Favorite' 
+                        iconName={action.isFavorite ? 'FavoriteStarFill' : 'FavoriteStar'} 
+                        onClick={() => { props.toggleFavoriteFunc!(action) }} 
+                        title={action.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+                    ></Icon>
+                )}
+                <Icon className='App-Action-Delete' iconName='Delete' onClick={() => { props.deleteActionFunc(action) }} title="Remove"></Icon>
+            </div>
         </div>;
     }, [props, showActionDetails])
 
@@ -363,18 +370,15 @@ const ActionsList: React.FC<IActionsListProps> = (props) => {
     }, [props.actions, renderAction])
 
     const renderHeader = useCallback(() => {
-        const headerClassName = `App-Action-Header ${props.toggleFavoriteFunc ? 'App-Action-Header--with-favorite' : 'App-Action-Header--without-favorite'}`;
         return (
-            <div className={headerClassName}>
-            <span>Select</span>
-            <span></span>
-            <span>Title</span>
-            <span>Method</span>
-            <span>Info</span>
-            {props.toggleFavoriteFunc && <span>Fav</span>}
-            <span></span>
-        </div>);
-    }, [props.toggleFavoriteFunc])
+            <div className='App-Action-Header'>
+                <span></span>
+                <span></span>
+                <span className='App-Action-Element'>Title</span>
+                <span className='App-Action-Element'>Method</span>
+                <span></span>
+            </div>);
+    }, [])
 
     const renderSearch = useCallback(() => {
         return <div style={{ padding: '10px 20px', backgroundColor: '#f3f2f1' }}>

@@ -217,13 +217,11 @@ describe('PredefinedActionsList', () => {
         placeholderService={mockPlaceholderService}
       />
     );
-    expect(screen.getByText('Select')).toBeInTheDocument();
     expect(screen.getByText('Title')).toBeInTheDocument();
     expect(screen.getByText('Method')).toBeInTheDocument();
-    expect(screen.getByText('Info')).toBeInTheDocument();
   });
 
-  it('should display favorite column when toggleFavoriteFunc is provided', () => {
+  it('should show a favorite button on each row when toggleFavoriteFunc is provided', () => {
     render(
       <PredefinedActionsList
         actions={mockActions}
@@ -234,6 +232,6 @@ describe('PredefinedActionsList', () => {
         placeholderService={mockPlaceholderService}
       />
     );
-    expect(screen.getByText('Fav')).toBeInTheDocument();
+    expect(screen.getAllByTitle(/(Add to|Remove from) Favorites/)).toHaveLength(mockActions.length);
   });
 });

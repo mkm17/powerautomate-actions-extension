@@ -2,6 +2,7 @@ import { Constants } from "../constants/Constants";
 import { ActionType, AppElement, IActionModel, ICommunicationChromeMessage, ICopiedActionV3Model } from "../models";
 import { IActionBody } from "../models/NewEditorModels";
 import { IStorageService, IExtensionCommunicationService, IContentService } from "./interfaces";
+import { FlowNavigator } from "./FlowNavigator";
 
 export class ContentService implements IContentService {
 
@@ -35,6 +36,13 @@ export class ContentService implements IContentService {
             case ActionType.SetSelectedActionsIntoClipboardV3:
                 sendResponse(this.setSelectedActionsIntoClipboardV3(message));
                 break;
+            case ActionType.GoToFlowAction:
+                // Only the top frame holds the designer; other frames stay silent so they cannot answer first.
+                if (window.top !== window) { return; }
+                new FlowNavigator().goToAction(message.message)
+                    .then(sendResponse)
+                    .catch(() => sendResponse({ found: false, message: 'Could not show the action in the designer.' }));
+                return true;
             default:
                 console.log('Incorrect Action Type');
         }
