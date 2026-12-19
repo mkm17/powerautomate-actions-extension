@@ -211,3 +211,67 @@ html.is-panel .App {
   cursor: pointer;
   text-decoration: underline;
 }
+
+.Pplint-Help {
+  color: #605e5c;
+  margin-top: 4px;
+}
+
+.Pplint-Group {
+  font-weight: 600;
+  margin: 14px 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #edebe9;
+}
+
+.Pplint-Rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  column-gap: 12px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+
+.Pplint-Rule-Header {
+  margin-bottom: 0;
+}
+
+.Pplint-Rule-Description {
+  margin-left: 28px;
+}
+
+.App-Lint-Results {
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.App-Lint-Results--fill {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+/* A section header that collapses / expands the section below it. */
+.App-Section-Toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.App-Section-Toggle:hover {
+  color: #0078d4;
+}
+
+.App-Section-Toggle--bar {
+  flex-shrink: 0;
+  padding: 6px 20px;
+  border-bottom: 1px solid #edebe9;
+  font-weight: 600;
+}

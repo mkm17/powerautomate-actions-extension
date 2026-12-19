@@ -44,6 +44,7 @@ function App(initialState?: IInitialState | undefined) {
   const [isCurrentFlowLoading, setIsCurrentFlowLoading] = useState<boolean>(false);
   const [lintIssues, setLintIssues] = useState<ILintIssue[] | null>(null);
   const [isLinting, setIsLinting] = useState<boolean>(false);
+  const [areFlowActionsCollapsed, setAreFlowActionsCollapsed] = useState<boolean>(false);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -899,8 +900,14 @@ function App(initialState?: IInitialState | undefined) {
                 {(isCurrentFlowLoading || isLinting) && <Spinner size={SpinnerSize.small} />}
                 {currentFlow && <span title={currentFlow.flowId}><b>{currentFlow.displayName}</b> ({currentFlowActions.length} actions)</span>}
               </div>
-              {lintIssues && <LintResults issues={lintIssues} onSelectAction={goToLintIssueAction} />}
-              <ActionsList
+              {lintIssues && <LintResults issues={lintIssues} onSelectAction={goToLintIssueAction} fill={areFlowActionsCollapsed} />}
+              {currentFlow && <button type="button" className="App-Section-Toggle App-Section-Toggle--bar" aria-expanded={!areFlowActionsCollapsed}
+                onClick={() => setAreFlowActionsCollapsed(!areFlowActionsCollapsed)}
+                title={areFlowActionsCollapsed ? 'Show the actions' : 'Hide the actions'}>
+                <Icon iconName={areFlowActionsCollapsed ? 'ChevronRight' : 'ChevronDown'} />
+                <span>Actions ({currentFlowActions.length})</span>
+              </button>}
+              {!(currentFlow && areFlowActionsCollapsed) && <ActionsList
                 actions={filteredCurrentFlowActions}
                 mode={Mode.CurrentFlow}
                 onTitleClick={goToCurrentFlowAction}
@@ -912,7 +919,7 @@ function App(initialState?: IInitialState | undefined) {
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
                 placeholderService={placeholderService}
-              />
+              />}
             </PivotItem>
           )}
           {settings?.showPredefinedActions && (
