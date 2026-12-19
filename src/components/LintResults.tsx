@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Icon, MessageBar, MessageBarType } from "@fluentui/react";
 import { ILintIssue, LintSeverity } from "../services/LintService";
 
 export interface ILintResultsProps {
     issues: ILintIssue[];
     onSelectAction?: (actionName: string) => void;
+    /** Take all the height left, e.g. when the action list below is collapsed. */
+    fill?: boolean;
 }
 
 const SEVERITY_ICONS: Record<LintSeverity, { iconName: string; color: string }> = {
@@ -12,18 +15,21 @@ const SEVERITY_ICONS: Record<LintSeverity, { iconName: string; color: string }> 
     info: { iconName: 'InfoSolid', color: '#0078d4' },
 };
 
-const LintResults: React.FC<ILintResultsProps> = ({ issues, onSelectAction }) => {
+const LintResults: React.FC<ILintResultsProps> = ({ issues, onSelectAction, fill }) => {
+    const [collapsed, setCollapsed] = useState(false);
     const count = (severity: LintSeverity) => issues.filter(issue => issue.severity === severity).length;
 
     if (issues.length === 0) {
         return <MessageBar messageBarType={MessageBarType.success}>No problems found.</MessageBar>;
     }
 
-    return <div className="App-Lint-Results">
-        <div className="App-Lint-Summary">
-            Errors: <b>{count('error')}</b> · Warnings: <b>{count('warning')}</b> · Info: <b>{count('info')}</b>
-        </div>
-        {issues.map((issue, index) => {
+    return <div className={`App-Lint-Results${fill && !collapsed ? ' App-Lint-Results--fill' : ''}`}>
+        <button type="button" className="App-Section-Toggle" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? 'Show the lint results' : 'Hide the lint results'}>
+            <Icon iconName={collapsed ? 'ChevronRight' : 'ChevronDown'} />
+            <span>Lint results · Errors: <b>{count('error')}</b> · Warnings: <b>{count('warning')}</b> · Info: <b>{count('info')}</b></span>
+        </button>
+        {!collapsed && issues.map((issue, index) => {
             const icon = SEVERITY_ICONS[issue.severity] || SEVERITY_ICONS.warning;
             return <div key={index} className="App-Lint-Issue">
                 <Icon iconName={icon.iconName} style={{ color: icon.color }} title={issue.severity} />
