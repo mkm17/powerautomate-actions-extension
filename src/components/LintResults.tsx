@@ -32,7 +32,7 @@ const LintResults: React.FC<ILintResultsProps> = ({ issues, onSelectAction }) =>
                     <div className="App-Lint-Issue-Details">
                         {issue.rule}
                         {issue.actionName && <> · {onSelectAction
-                            ? <span className="App-Lint-Action-Link" onClick={() => onSelectAction(issue.actionName!)} title="Show this action in the list">{issue.actionName}</span>
+                            ? <span className="App-Lint-Action-Link" onClick={() => onSelectAction(issue.actionName!)} title="Show this action in the flow">{issue.actionName}</span>
                             : issue.actionName}</>}
                     </div>
                 </div>

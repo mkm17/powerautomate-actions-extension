@@ -67,6 +67,30 @@ describe("FlowService", () => {
             });
         });
 
+        it("keeps every token when the page sends requests at the same time", async () => {
+            await Promise.all([
+                service.captureToken(request("https://abc.environment.api.powerplatform.com/powerautomate/flows/1", "Bearer modern")),
+                service.captureToken(request("https://api.flow.microsoft.com/providers/x", "Bearer legacy")),
+            ]);
+
+            expect(session["flowApiToken_5"]).toEqual({
+                apiUrl: "https://abc.environment.api.powerplatform.com/",
+                apiToken: "Bearer modern",
+                legacyApiUrl: "https://api.flow.microsoft.com/",
+                legacyToken: "Bearer legacy",
+            });
+        });
+
+        it("ignores APIs that do not serve flows, such as the tenant API", async () => {
+            await service.captureToken(request("https://abc.environment.api.powerplatform.com/powerautomate/flows/1", "Bearer modern"));
+            await service.captureToken(request("https://abc.tenant.api.powerplatform.com/powerautomate/environments", "Bearer tenant"));
+
+            expect(session["flowApiToken_5"]).toEqual({
+                apiUrl: "https://abc.environment.api.powerplatform.com/",
+                apiToken: "Bearer modern",
+            });
+        });
+
         it("ignores requests without a bearer token or outside a tab", async () => {
             await service.captureToken(request("https://emea.api.flow.microsoft.com/x"));
             await service.captureToken(request("https://emea.api.flow.microsoft.com/x", "Bearer t", -1));

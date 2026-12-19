@@ -42,6 +42,10 @@ export interface IGetCurrentFlowResponse {
 
 export class FlowService {
 
+    // Token writes of one tab run one after another: the page sends many requests at once, and parallel
+    // read-modify-write calls would otherwise overwrite each other's token.
+    private tokenWrites: Promise<void> = Promise.resolve();
+
     public listen = () => {
         chrome.webRequest.onBeforeSendHeaders.addListener(
             (details) => { this.captureToken(details); },
@@ -54,29 +58,42 @@ export class FlowService {
 
     public handleMessage = (message: ICommunicationChromeMessage, sender: chrome.runtime.MessageSender | null, sendResponse: (response?: any) => void) => {
         if (message.actionType !== ActionType.GetCurrentFlow) { return; }
-        this.getCurrentFlow(message.message as IGetCurrentFlowRequest).then(sendResponse);
+        this.getCurrentFlow(message.message as IGetCurrentFlowRequest)
+            .then(sendResponse)
+            .catch((error) => sendResponse({ error: `Could not read the flow: ${error?.message || error}` }));
         return true;
     }
 
-    public captureToken = async (details: chrome.webRequest.WebRequestHeadersDetails) => {
-        if (details.tabId < 0) { return; }
+    public captureToken = (details: chrome.webRequest.WebRequestHeadersDetails): Promise<void> => {
+        if (details.tabId < 0) { return Promise.resolve(); }
         const token = details.requestHeaders?.find(h => h.name.toLowerCase() === "authorization")?.value;
-        if (!token || !/^Bearer\s/i.test(token)) { return; }
+        if (!token || !/^Bearer\s/i.test(token)) { return Promise.resolve(); }
 
         const url = new URL(details.url);
         const origin = `${url.protocol}//${url.hostname}/`;
+        // Flows are served by the environment API (<env>.environment.api.powerplatform.com) and by the legacy
+        // api.flow.microsoft.com; the page also calls other hosts, such as the tenant API, which have no flows.
+        const isEnvironmentApi = url.hostname.endsWith(".environment.api.powerplatform.com");
+        const isLegacyApi = url.hostname.endsWith("api.flow.microsoft.com");
+        if (!isEnvironmentApi && !isLegacyApi) { return Promise.resolve(); }
+
         const key = TOKEN_KEY_PREFIX + details.tabId;
-        const stored = await chrome.storage.session.get(key);
-        const tokens: IFlowApiTokens = stored[key] || {};
-        // Each token is issued for its own API, so it is kept together with the host it was sent to.
-        if (url.hostname.endsWith(".api.powerplatform.com")) {
-            tokens.apiUrl = origin;
-            tokens.apiToken = token;
-        } else {
-            tokens.legacyApiUrl = origin;
-            tokens.legacyToken = token;
-        }
-        await chrome.storage.session.set({ [key]: tokens });
+        const write = async () => {
+            const stored = await chrome.storage.session.get(key);
+            const tokens: IFlowApiTokens = stored[key] || {};
+            // Each token is issued for its own API, so it is kept together with the host it was sent to.
+            if (tokens[isEnvironmentApi ? "apiToken" : "legacyToken"] === token && tokens[isEnvironmentApi ? "apiUrl" : "legacyApiUrl"] === origin) { return; }
+            if (isEnvironmentApi) {
+                tokens.apiUrl = origin;
+                tokens.apiToken = token;
+            } else {
+                tokens.legacyApiUrl = origin;
+                tokens.legacyToken = token;
+            }
+            await chrome.storage.session.set({ [key]: tokens });
+        };
+        this.tokenWrites = this.tokenWrites.then(write, write);
+        return this.tokenWrites;
     }
 
     public static parseFlowUrl(url: string): IFlowLocation | null {

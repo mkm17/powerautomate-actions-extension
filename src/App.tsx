@@ -4,7 +4,7 @@ import { ActionType, IDataChromeMessage, AppElement, ICommunicationChromeMessage
 import { IActionModel } from './models/IActionModel';
 import { ISettingsModel } from './models/ISettingsModel';
 import { StorageService } from './services/StorageService';
-import { ExtensionCommunicationService, PredefinedActionsService, PlaceholderService, FlowService, ICurrentFlow, IGetCurrentFlowResponse } from './services';
+import { ExtensionCommunicationService, PredefinedActionsService, PlaceholderService, FlowService, ICurrentFlow, IGetCurrentFlowResponse, IGoToFlowActionResult } from './services';
 import { DefaultButton, Icon, MessageBar, MessageBarType, Pivot, PivotItem, PrimaryButton, Spinner, SpinnerSize } from '@fluentui/react';
 import ActionsList from './components/ActionsList';
 import Settings from './components/Settings';
@@ -529,22 +529,66 @@ function App(initialState?: IInitialState | undefined) {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tab = tabs && tabs[0];
       const request = { tabId: tab?.id ?? -1, tabUrl: tab?.url ?? '' };
-      communicationService.sendRequest({ actionType: ActionType.GetCurrentFlow, message: request }, AppElement.ReactApp, AppElement.Background, (response?: IGetCurrentFlowResponse) => {
-        setIsCurrentFlowLoading(false);
-        if (!response || !response.flow) {
-          setNotificationMessage(response?.error || 'Could not read the flow - reload the Power Automate page and try again');
+      // Read here rather than through the background: the background only captures the token, so a service worker
+      // that is restarted while the flow is read cannot drop the answer.
+      new FlowService().getCurrentFlow(request)
+        .catch((error): IGetCurrentFlowResponse => ({ error: `Could not read the flow: ${error?.message || error}` }))
+        .then((response: IGetCurrentFlowResponse) => {
+          setIsCurrentFlowLoading(false);
+          if (!response.flow) {
+            setNotificationMessage(response.error || 'Could not read the flow - reload the Power Automate page and try again');
+            setIsSuccessNotification(false);
+            return;
+          }
+          const favoriteIds = new Set((favoriteActions ?? []).map(a => a.id));
+          setLintIssues(null);
+          setCurrentFlow(response.flow);
+          setCurrentFlowActions(FlowService.toActions(response.flow).map(a => ({ ...a, isFavorite: favoriteIds.has(a.id) })));
+          setNotificationMessage(`Loaded "${response.flow.displayName}"`);
+          setIsSuccessNotification(true);
+        });
+    });
+  }, [favoriteActions])
+
+  const goToFlowAction = useCallback((name: string, parents: string[] = []) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tabId = tabs && tabs[0]?.id;
+      if (tabId === undefined) { return; }
+      const message: ICommunicationChromeMessage = {
+        actionType: ActionType.GoToFlowAction,
+        message: { name, parents },
+        from: AppElement.ReactApp,
+        to: AppElement.Content
+      };
+      const showResult = (result?: IGoToFlowActionResult) => {
+        const reason = chrome.runtime.lastError?.message;
+        if (!result) {
+          setNotificationMessage(`Could not reach the Power Automate page${reason ? ` (${reason})` : ''} - reload it and try again`);
           setIsSuccessNotification(false);
           return;
         }
-        const favoriteIds = new Set((favoriteActions ?? []).map(a => a.id));
-        setLintIssues(null);
-        setCurrentFlow(response.flow);
-        setCurrentFlowActions(FlowService.toActions(response.flow).map(a => ({ ...a, isFavorite: favoriteIds.has(a.id) })));
-        setNotificationMessage(`Loaded "${response.flow.displayName}"`);
-        setIsSuccessNotification(true);
+        if (!result.found) {
+          setNotificationMessage(result.message || `Could not find "${name}" in the designer`);
+          setIsSuccessNotification(false);
+        }
+      };
+      // The designer is in the top frame; if that frame does not answer, ask every frame (only the top one replies).
+      chrome.tabs.sendMessage(tabId, message, { frameId: 0 }, (result?: IGoToFlowActionResult) => {
+        if (result || !chrome.runtime.lastError) { showResult(result); return; }
+        chrome.tabs.sendMessage(tabId, message, showResult);
       });
     });
-  }, [communicationService, favoriteActions])
+  }, [])
+
+  const goToCurrentFlowAction = useCallback((action: IActionModel) => {
+    const parts = action.url.split(' / ');
+    goToFlowAction(action.title, parts.slice(0, -1));
+  }, [goToFlowAction])
+
+  const goToLintIssueAction = useCallback((actionName: string) => {
+    const action = currentFlowActions.find(a => a.title === actionName);
+    goToFlowAction(actionName, action ? action.url.split(' / ').slice(0, -1) : []);
+  }, [currentFlowActions, goToFlowAction])
 
   const lintCurrentFlow = useCallback(async () => {
     if (!currentFlow) { return; }
@@ -758,11 +802,11 @@ function App(initialState?: IInitialState | undefined) {
         onDismiss={() => setNotificationMessage(null)}
         messageBarIconProps={{ iconName: isSuccessNotification ? 'Completed' : 'Warning' }}
       >{notificationMessage}
-      </MessageBar> : <MessageBar
+      </MessageBar> : hoverMessage ? <MessageBar
         messageBarType={MessageBarType.info}
-        messageBarIconProps={{ iconName: 'Info', styles: { root: { display: !hoverMessage ? 'none' : 'block' } } }}
+        messageBarIconProps={{ iconName: 'Info' }}
       >{hoverMessage}
-      </MessageBar>}
+      </MessageBar> : null}
 
       {showSettings ? (
         <div style={{
@@ -781,30 +825,18 @@ function App(initialState?: IInitialState | undefined) {
           />
         </div>
       ) : (
-        <Pivot onLinkClick={(item: PivotItem | undefined) => {
-          switch (item?.props.headerText) {
-            case "Recorded Requests":
-              setCurrentMode(Mode.Requests);
-              break;
-            case "Copied Actions":
-              setCurrentMode(Mode.CopiedActions);
-              break;
-            case "Copied Actions in the new editor":
-              setCurrentMode(Mode.CopiedActionsV3);
-              break;
-            case "Favorites":
-              setCurrentMode(Mode.Favorites);
-              break;
-            case "Predefined Actions":
-              setCurrentMode(Mode.PredefinedActions);
-              break;
-            case "Current Flow":
-              setCurrentMode(Mode.CurrentFlow);
-              break;
-          }
-        }}>
+        <Pivot
+          className="App-Pivot"
+          overflowBehavior="menu"
+          overflowAriaLabel="More tabs"
+          onLinkClick={(item: PivotItem | undefined) => {
+            const mode = item?.props.itemKey;
+            if (mode !== undefined) { setCurrentMode(Number(mode) as Mode); }
+          }}>
           {<PivotItem
-            headerText="Recorded Requests"
+            headerText="Recorded"
+            itemKey={String(Mode.Requests)}
+            headerButtonProps={{ title: 'Recorded requests' }}
           >
             <ActionsList
               actions={filteredActions}
@@ -820,7 +852,9 @@ function App(initialState?: IInitialState | undefined) {
             />
           </PivotItem>}
           {<PivotItem
-            headerText="Copied Actions"
+            headerText="Copied"
+            itemKey={String(Mode.CopiedActions)}
+            headerButtonProps={{ title: 'Copied actions' }}
           >
             <ActionsList
               actions={filteredMyClipboardActions}
@@ -837,6 +871,7 @@ function App(initialState?: IInitialState | undefined) {
           </PivotItem>}
           {<PivotItem
             headerText="Favorites"
+            itemKey={String(Mode.Favorites)}
           >
             <ActionsList
               actions={filteredFavoriteActions}
@@ -851,7 +886,7 @@ function App(initialState?: IInitialState | undefined) {
             />
           </PivotItem>}
           {isPowerAutomatePage && (
-            <PivotItem headerText="Current Flow">
+            <PivotItem headerText="Flow" itemKey={String(Mode.CurrentFlow)} headerButtonProps={{ title: 'The flow open in this tab' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', flexWrap: 'wrap' }}>
                 <PrimaryButton
                   text={currentFlow ? 'Reload flow' : 'Load current flow'}
@@ -864,10 +899,12 @@ function App(initialState?: IInitialState | undefined) {
                 {(isCurrentFlowLoading || isLinting) && <Spinner size={SpinnerSize.small} />}
                 {currentFlow && <span title={currentFlow.flowId}><b>{currentFlow.displayName}</b> ({currentFlowActions.length} actions)</span>}
               </div>
-              {lintIssues && <LintResults issues={lintIssues} onSelectAction={setSearchTerm} />}
+              {lintIssues && <LintResults issues={lintIssues} onSelectAction={goToLintIssueAction} />}
               <ActionsList
                 actions={filteredCurrentFlowActions}
                 mode={Mode.CurrentFlow}
+                onTitleClick={goToCurrentFlowAction}
+                titleClickHint="Show this action in the flow"
                 changeSelectionFunc={changeCurrentFlowActionSelection}
                 deleteActionFunc={removeCurrentFlowAction}
                 showButton={false}
@@ -879,7 +916,7 @@ function App(initialState?: IInitialState | undefined) {
             </PivotItem>
           )}
           {settings?.showPredefinedActions && (
-            <PivotItem headerText="Predefined Actions">
+            <PivotItem headerText="Predefined" itemKey={String(Mode.PredefinedActions)} headerButtonProps={{ title: 'Predefined actions' }}>
               <PredefinedActionsList
                 actions={predefinedActions}
                 isLoading={predefinedActionsLoading}
