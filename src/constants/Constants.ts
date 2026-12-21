@@ -26,6 +26,10 @@ export class Constants {
     public static readonly SharePointAdminUrl = 'layouts/15/online/AdminHome.aspx';
     public static readonly SPIframeFixUrl = 'https://webshell.suite.office.com/iframe/TokenFactoryIframe';
 
+    // Flow linting (pplint) is not released yet: set to true to show the Lint flow button,
+    // the lint results and the lint section in Settings.
+    public static readonly LintEnabled = false;
+
     // Predefined Actions
     public static readonly PredefinedActionsGitHubApiUrl = 'https://api.github.com/repos/mkm17/powerautomate-actions-extension/contents/predefined-actions';
     public static readonly PredefinedActionsBaseUrl = 'https://raw.githubusercontent.com/mkm17/powerautomate-actions-extension/refs/heads/main/predefined-actions';

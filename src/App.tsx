@@ -10,6 +10,7 @@ import ActionsList from './components/ActionsList';
 import Settings from './components/Settings';
 import PredefinedActionsList from './components/PredefinedActionsList';
 import LintResults from './components/LintResults';
+import { Constants } from './constants/Constants';
 import { ILintIssue, LintService } from './services/LintService';
 
 // The content script answers with no payload when it could not build the clipboard content.
@@ -895,12 +896,12 @@ function App(initialState?: IInitialState | undefined) {
                   onClick={loadCurrentFlow}
                   disabled={isCurrentFlowLoading}
                 />
-                {currentFlow && <DefaultButton text="Lint flow" iconProps={{ iconName: 'TestBeakerSolid' }} onClick={lintCurrentFlow} disabled={isLinting} />}
+                {Constants.LintEnabled && currentFlow && <DefaultButton text="Lint flow" iconProps={{ iconName: 'TestBeakerSolid' }} onClick={lintCurrentFlow} disabled={isLinting} />}
                 {currentFlow && <DefaultButton text="Download JSON" iconProps={{ iconName: 'Save' }} onClick={downloadCurrentFlow} />}
                 {(isCurrentFlowLoading || isLinting) && <Spinner size={SpinnerSize.small} />}
                 {currentFlow && <span title={currentFlow.flowId}><b>{currentFlow.displayName}</b> ({currentFlowActions.length} actions)</span>}
               </div>
-              {lintIssues && <LintResults issues={lintIssues} onSelectAction={goToLintIssueAction} fill={areFlowActionsCollapsed} />}
+              {Constants.LintEnabled && lintIssues && <LintResults issues={lintIssues} onSelectAction={goToLintIssueAction} fill={areFlowActionsCollapsed} />}
               {currentFlow && <button type="button" className="App-Section-Toggle App-Section-Toggle--bar" aria-expanded={!areFlowActionsCollapsed}
                 onClick={() => setAreFlowActionsCollapsed(!areFlowActionsCollapsed)}
                 title={areFlowActionsCollapsed ? 'Show the actions' : 'Hide the actions'}>

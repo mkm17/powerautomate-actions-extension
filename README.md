@@ -94,6 +94,14 @@ Pushing a tag such as `v1.0.21` runs the release workflow, which builds the exte
 
 ## New Features
 
+**1.0.21**
+- New **Flow** tab: loads the flow open in the current Power Automate tab, lists its actions and lets you download the flow JSON
+- Clicking an action in the Flow tab shows it in the designer (new and classic editor), expanding the branches and loops that contain it
+- Copying Scope actions now works in the new Power Automate editor; actions with the same title are kept and failed copies are reported
+- Apostrophes in placeholder values used in request URIs are escaped
+- Recording checks the page of the tab that sent the request, so requests from other tabs no longer start or stop it
+- Side panel layout fixed: the list fills the panel height, no horizontal scroll, tabs fit in narrow panels
+
 **1.0.20**
 - Fixed copying predefined actions whose placeholder values contain quotes, XML or JSON
 - Toggle and dropdown placeholders now have valid default values
