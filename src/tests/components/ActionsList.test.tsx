@@ -315,4 +315,16 @@ describe('ActionsList', () => {
       expect(screen.getByText('Test Action 2')).toBeInTheDocument();
     });
   });
+
+  describe('Title link', () => {
+    test('makes the title a button that keyboard users can reach', () => {
+      const onTitleClick = jest.fn();
+      render(<ActionsList {...defaultProps} onTitleClick={onTitleClick} titleClickHint="Show this action in the flow" />);
+
+      const link = screen.getByRole('button', { name: 'Test Action 1' });
+      expect(link).toHaveAttribute('type', 'button');
+      fireEvent.click(link);
+      expect(onTitleClick).toHaveBeenCalledWith(expect.objectContaining({ title: 'Test Action 1' }));
+    });
+  });
 });

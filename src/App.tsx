@@ -554,8 +554,16 @@ function App(initialState?: IInitialState | undefined) {
 
   const goToFlowAction = useCallback((name: string, parents: string[] = []) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tabId = tabs && tabs[0]?.id;
+      const tab = tabs && tabs[0];
+      const tabId = tab?.id;
       if (tabId === undefined) { return; }
+      // The side panel stays open across tabs: only navigate when this tab still shows the loaded flow.
+      const location = FlowService.parseFlowUrl(tab?.url || '');
+      if (currentFlow && location?.flowId.toLowerCase() !== currentFlow.flowId.toLowerCase()) {
+        setNotificationMessage(`This tab does not show "${currentFlow.displayName}" - open that flow or load the flow of this tab`);
+        setIsSuccessNotification(false);
+        return;
+      }
       const message: ICommunicationChromeMessage = {
         actionType: ActionType.GoToFlowAction,
         message: { name, parents },
@@ -580,7 +588,7 @@ function App(initialState?: IInitialState | undefined) {
         chrome.tabs.sendMessage(tabId, message, showResult);
       });
     });
-  }, [])
+  }, [currentFlow])
 
   const goToCurrentFlowAction = useCallback((action: IActionModel) => {
     const parts = action.url.split(' / ');
@@ -887,7 +895,7 @@ function App(initialState?: IInitialState | undefined) {
               placeholderService={placeholderService}
             />
           </PivotItem>}
-          {isPowerAutomatePage && (
+          {(isPowerAutomatePage || isV3PowerAutomateEditor) && (
             <PivotItem headerText="Flow" itemKey={String(Mode.CurrentFlow)} headerButtonProps={{ title: 'The flow open in this tab' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', flexWrap: 'wrap' }}>
                 <PrimaryButton
