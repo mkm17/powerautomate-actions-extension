@@ -84,15 +84,20 @@ export class FlowNavigator {
     private async goToActionInClassicDesigner(name: string, parents: string[]): Promise<IGoToFlowActionResult> {
         // Classic cards hold no action name, only the title, which shows the name with spaces for underscores.
         // Condition branches have no card of their own; a Switch case's card shows the case name.
+        // A card holds the cards of its children, so each lookup searches only inside the parent found before it
+        // (two Switches both have a "Default" case).
+        let scope: ParentNode = this.doc;
         for (const parent of parents) {
             if (parent === "else") { continue; }
-            const card = this.findClassicCard(parent === "default" ? "Default" : parent);
-            if (card && FlowNavigator.isCollapsedClassicCard(card)) {
+            const card = this.findClassicCard(parent === "default" ? "Default" : parent, scope);
+            if (!card) { continue; }
+            if (FlowNavigator.isCollapsedClassicCard(card)) {
                 card.querySelector<HTMLElement>(".msla-card-title-group")?.click();
                 await this.delay(EXPAND_DELAY_MS);
             }
+            scope = card;
         }
-        const card = this.findClassicCard(name);
+        const card = this.findClassicCard(name, scope);
         if (!card) {
             return { found: false, editor: "classic" };
         }
@@ -104,9 +109,9 @@ export class FlowNavigator {
         return { found: true, editor: "classic" };
     }
 
-    private findClassicCard(name: string): HTMLElement | undefined {
+    private findClassicCard(name: string, scope: ParentNode = this.doc): HTMLElement | undefined {
         const titles = [name, name.replace(/_/g, " ")];
-        return Array.from(this.doc.querySelectorAll<HTMLElement>(".msla-card")).find(c => {
+        return Array.from(scope.querySelectorAll<HTMLElement>(".msla-card")).find(c => {
             const title = (c.querySelector(".msla-card-title")?.textContent || "").trim();
             return titles.includes(title);
         });

@@ -76,6 +76,28 @@ describe('FlowNavigator', () => {
         jest.restoreAllMocks();
     });
 
+    it('looks for each classic parent inside the one found before it', async () => {
+        const card = (title: string, inner = '') => `<div class="msla-card" data-title="${title}"><div class="msla-card-title-group"><div class="msla-card-title">${title}</div></div>${inner}</div>`;
+        // Two expanded Switches, each with a collapsed Default case; only the second one holds the action.
+        document.body.innerHTML = card('First switch', card('Default')) + card('Second switch', card('Default'));
+        const defaults = document.querySelectorAll<HTMLElement>('[data-title="Default"]');
+        const clicked: HTMLElement[] = [];
+        defaults.forEach(d => d.querySelector('.msla-card-title-group')!.addEventListener('click', () => {
+            clicked.push(d);
+            d.insertAdjacentHTML('beforeend', card('Notify owner'));
+        }));
+        jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            return { height: this.dataset.title === 'Default' && !clicked.includes(this) ? 40 : 200 } as DOMRect;
+        });
+        HTMLElement.prototype.scrollIntoView = jest.fn();
+
+        const result = await navigator().goToAction({ name: 'Notify_owner', parents: ['Second_switch', 'default'] });
+
+        expect(result).toEqual({ found: true, editor: 'classic' });
+        expect(clicked).toEqual([defaults[1]]);
+        jest.restoreAllMocks();
+    });
+
     it('reports a missing classic card', async () => {
         document.body.innerHTML = `<div class="msla-card"><div class="msla-card-title">Other</div></div>`;
 

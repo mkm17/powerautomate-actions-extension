@@ -212,6 +212,22 @@ html.is-panel .App {
   text-decoration: underline;
 }
 
+/* Action links are buttons (reachable with Tab, Enter and Space) that look like links. */
+.App-Action-Link,
+.App-Lint-Action-Link {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+}
+
+.App-Action-Link:focus-visible,
+.App-Lint-Action-Link:focus-visible {
+  outline: 2px solid #0078d4;
+  outline-offset: 1px;
+}
+
 .Pplint-Help {
   color: #605e5c;
   margin-top: 4px;

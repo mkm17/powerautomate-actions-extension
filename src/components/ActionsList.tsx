@@ -338,7 +338,7 @@ const ActionsList: React.FC<IActionsListProps> = (props) => {
                 <Checkbox className='App-Action-Checkbox' checked={action.isSelected} defaultChecked={action.isSelected} onChange={() => { props.changeSelectionFunc(action) }}></Checkbox>}
             <img src={action.icon} className='App-Action-Icon' alt={action.title}></img>
             {props.onTitleClick
-                ? <span className='App-Action-Element App-Action-Link' onClick={() => props.onTitleClick!(action)} title={props.titleClickHint}>{action.title}</span>
+                ? <button type='button' className='App-Action-Element App-Action-Link' onClick={() => props.onTitleClick!(action)} title={props.titleClickHint}>{action.title}</button>
                 : <span className='App-Action-Element'>{action.title}</span>}
             <span className='App-Action-Element App-Action-Method' title={action.method}>{action.method}</span>
             <div className='App-Action-Buttons'>
