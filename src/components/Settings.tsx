@@ -5,6 +5,7 @@ import { ISettingsModel, defaultSettings, IActionModel } from '../models';
 import { GlobalPlaceholders, PlaceholderService } from '../services/PlaceholderService';
 import { LintService } from '../services/LintService';
 import PplintSettings from './PplintSettings';
+import { Constants } from '../constants/Constants';
 
 interface SettingsProps {
   storageService: IStorageService;
@@ -637,9 +638,9 @@ const Settings: React.FC<SettingsProps> = ({ storageService, onSettingsChange, o
         </>
       )}
 
-      <Separator />
+      {Constants.LintEnabled && <Separator />}
 
-      <Stack tokens={{ childrenGap: 12 }}>
+      {Constants.LintEnabled && <Stack tokens={{ childrenGap: 12 }}>
         <Stack horizontal verticalAlign="center" tokens={{ childrenGap: 8 }} styles={{ root: { cursor: 'pointer' } }} onClick={() => setIsLintSettingsExpanded(!isLintSettingsExpanded)}>
           <Icon iconName={isLintSettingsExpanded ? 'ChevronDown' : 'ChevronRight'} />
           <Text variant="medium" styles={{ root: { fontWeight: 600 } }}>
@@ -649,7 +650,7 @@ const Settings: React.FC<SettingsProps> = ({ storageService, onSettingsChange, o
         {isLintSettingsExpanded && (
           <PplintSettings configText={settings.pplintConfig || ''} onSave={handlePplintConfigSave} lintService={lintService} />
         )}
-      </Stack>
+      </Stack>}
     </Stack>
   );
 };
